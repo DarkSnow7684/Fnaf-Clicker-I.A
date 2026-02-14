@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FNAF Pizza Clicker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+
+<style>
+body{
+    margin:0;
+    font-family:'Creepster', cursive;
+    background:linear-gradient(180deg,#0b0b0f,#1a001f);
+    color:white;
+    overflow-x:hidden;
+}
+
+.top{
+    text-align:center;
+    padding:15px;
+    background:rgba(0,0,0,0.6);
+    backdrop-filter:blur(5px);
+    box-shadow:0 0 15px #ff00ff55;
+}
+
+.game{
+    display:flex;
+    min-height:90vh;
+}
+
+.panel{
+    width:25%;
+    padding:15px;
+    overflow-y:auto;
+}
+
+.card{
+    background:rgba(20,20,30,0.8);
+    padding:10px;
+    margin-bottom:10px;
+    border-radius:10px;
+    box-shadow:0 0 10px #ff00ff33;
+    transition:0.2s;
+}
+
+.card:hover{
+    transform:scale(1.05);
+    box-shadow:0 0 20px #ff00ff88;
+}
+
+button{
+    width:100%;
+    margin-top:5px;
+    padding:6px;
+    border:none;
+    border-radius:5px;
+    background:#ff00ff;
+    color:white;
+    cursor:pointer;
+}
+
+.center{
+    width:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+#pizza{
+    width:240px;
+    cursor:pointer;
+    transition:0.1s;
+    filter:drop-shadow(0 0 20px red);
+}
+
+#pizza:active{
+    transform:scale(0.9);
+}
+
+.floating{
+    position:absolute;
+    color:#ff00ff;
+    font-size:20px;
+    pointer-events:none;
+    animation:floatUp 1s ease-out forwards;
+}
+
+@keyframes floatUp{
+    from{opacity:1;transform:translateY(0);}
+    to{opacity:0;transform:translateY(-50px);}
+}
+
+/* MOBILE */
+@media(max-width:900px){
+    .game{flex-direction:column;}
+    .panel{width:100%;}
+    .center{width:100%;margin:20px 0;}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+    <h1>🍕 FNAF Pizza Clicker</h1>
+    <div>💰 $<span id="money">0</span></div>
+    <div>⚡ $/seg: <span id="ps">0</span></div>
+    <div>👆 Cliques: <span id="clicks">0</span></div>
+</div>
+
+<div class="game">
+    <div class="panel">
+        <h2>Upgrades</h2>
+        <div id="upgrades"></div>
+    </div>
+
+    <div class="center">
+        <img id="pizza" src="https://i.imgur.com/7Q6XKQO.png">
+    </div>
+
+    <div class="panel">
+        <h2>Personagens</h2>
+        <div id="characters"></div>
+    </div>
+</div>
+
+<script>
+let money=0,clickPower=1,perSecond=0,totalClicks=0;
+
+const characters=[
+{name:"Freddy",cost:50,income:1},
+{name:"Bonnie",cost:150,income:3},
+{name:"Chica",cost:400,income:8},
+{name:"Foxy",cost:1200,income:20},
+{name:"Golden Freddy",cost:5000,income:80},
+{name:"Springtrap",cost:15000,income:250},
+{name:"Circus Baby",cost:50000,income:700},
+{name:"Nightmare Freddy",cost:150000,income:2000},
+{name:"Ultimate Animatronic",cost:500000,income:7000}
+];
+
+const upgrades=[
+{name:"Luvas",cost:100,power:1},
+{name:"Faca da Cozinha",cost:400,power:3},
+{name:"Energia Sombria",cost:2000,power:10},
+{name:"Modo Pesadelo",cost:10000,power:50},
+{name:"Overclock",cost:50000,power:200}
+];
+
+function update(){
+    document.getElementById("money").textContent=Math.floor(money);
+    document.getElementById("ps").textContent=perSecond;
+    document.getElementById("clicks").textContent=totalClicks;
+}
+
+document.getElementById("pizza").onclick=(e)=>{
+    money+=clickPower;
+    totalClicks++;
+    createFloating(e.pageX,e.pageY);
+    update();
+};
+
+function createFloating(x,y){
+    let el=document.createElement("div");
+    el.className="floating";
+    el.textContent="+"+clickPower;
+    el.style.left=x+"px";
+    el.style.top=y+"px";
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1000);
+}
+
+setInterval(()=>{
+    money+=perSecond;
+    update();
+},1000);
+
+function createUI(){
+    const charDiv=document.getElementById("characters");
+    const upDiv=document.getElementById("upgrades");
+
+    characters.forEach(c=>{
+        let card=document.createElement("div");
+        card.className="card";
+        card.innerHTML=`${c.name}<br>$${c.cost}/ +${c.income}/seg`;
+        let btn=document.createElement("button");
+        btn.textContent="Comprar";
+        btn.onclick=()=>{
+            if(money>=c.cost){
+                money-=c.cost;
+                perSecond+=c.income;
+                c.cost=Math.floor(c.cost*1.5);
+                save();
+                update();
+                card.innerHTML=`${c.name}<br>$${c.cost}/ +${c.income}/seg`;
+                card.appendChild(btn);
+            }
+        };
+        card.appendChild(btn);
+        charDiv.appendChild(card);
+    });
+
+    upgrades.forEach(u=>{
+        let card=document.createElement("div");
+        card.className="card";
+        card.innerHTML=`${u.name}<br>$${u.cost}/ +${u.power} clique`;
+        let btn=document.createElement("button");
+        btn.textContent="Comprar";
+        btn.onclick=()=>{
+            if(money>=u.cost){
+                money-=u.cost;
+                clickPower+=u.power;
+                u.cost=Math.floor(u.cost*1.6);
+                save();
+                update();
+                card.innerHTML=`${u.name}<br>$${u.cost}/ +${u.power} clique`;
+                card.appendChild(btn);
+            }
+        };
+        card.appendChild(btn);
+        upDiv.appendChild(card);
+    });
+}
+
+function save(){
+    localStorage.setItem("fnafSave",JSON.stringify({
+        money,clickPower,perSecond,totalClicks
+    }));
+}
+
+function load(){
+    let s=JSON.parse(localStorage.getItem("fnafSave"));
+    if(s){
+        money=s.money;
+        clickPower=s.clickPower;
+        perSecond=s.perSecond;
+        totalClicks=s.totalClicks;
+    }
+}
+
+load();
+createUI();
+update();
+</script>
+
+</body>
+</html>
